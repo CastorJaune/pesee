@@ -46,19 +46,20 @@ function render() {
   const bmiInfo = bmi === null ? null : getBmiCategory(bmi);
   $('#bmi-value').textContent = bmi === null ? '—' : formatWeight(bmi);
   $('#bmi-category').textContent = bmiInfo?.label || 'À calculer';
-  $('#bmi-category').dataset.level = bmiInfo?.level || 'empty';
+  $('#bmi-category').dataset.level = bmiInfo?.key || 'empty';
+  document.querySelectorAll('.bmi-scale-item').forEach((item) => item.classList.toggle('is-current', item.dataset.bmiLevel === bmiInfo?.key));
   $('#bmi-range').textContent = !state.height ? 'Renseigne ta taille dans Profil & objectif.' : !latest ? 'Ajoute une pesée pour calculer ton IMC.' : `Repère adulte : ${bmiInfo.range}.`;
   $('#entry-count').textContent = `${state.entries.length} ${state.entries.length === 1 ? 'mesure' : 'mesures'}`;
   renderHistory();
   renderChart();
 }
 function getBmiCategory(bmi) {
-  if (bmi < 18.5) return { label: 'Insuffisance pondérale', range: 'moins de 18,5', level: 'low' };
-  if (bmi < 25) return { label: 'Corpulence normale', range: '18,5 à 24,9', level: 'normal' };
-  if (bmi < 30) return { label: 'Surpoids', range: '25 à 29,9', level: 'high' };
-  if (bmi < 35) return { label: 'Obésité classe I', range: '30 à 34,9', level: 'high' };
-  if (bmi < 40) return { label: 'Obésité classe II', range: '35 à 39,9', level: 'high' };
-  return { label: 'Obésité classe III', range: '40 ou plus', level: 'high' };
+  if (bmi < 18.5) return { label: 'Insuffisance pondérale', range: 'moins de 18,5', key: 'under' };
+  if (bmi < 25) return { label: 'Corpulence normale', range: '18,5 à 24,9', key: 'normal' };
+  if (bmi < 30) return { label: 'Surpoids', range: '25 à 29,9', key: 'over' };
+  if (bmi < 35) return { label: 'Obésité classe I', range: '30 à 34,9', key: 'obesity-1' };
+  if (bmi < 40) return { label: 'Obésité classe II', range: '35 à 39,9', key: 'obesity-2' };
+  return { label: 'Obésité classe III', range: '40 ou plus', key: 'obesity-3' };
 }
 function renderHistory() {
   const list = $('#history-list');
