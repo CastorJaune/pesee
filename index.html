@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="description" content="Suivi personnel du poids, privé et simple." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Pesée — suivi du poids</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Accueil Pesée"><span class="brand-mark">p</span><span>pesée</span></a>
+        <button id="settings-button" class="icon-button" type="button" aria-label="Modifier le profil et l’objectif" title="Profil et objectif">⚙</button>
+      </header>
+
+      <section class="intro" aria-labelledby="greeting">
+        <p class="eyebrow" id="today-label"></p>
+        <h1 id="greeting">Votre suivi, à votre rythme.</h1>
+        <p class="subhead">Un petit point chaque jour suffit.</p>
+      </section>
+
+      <section class="summary card" aria-label="Résumé du poids">
+        <div class="summary-copy">
+          <p class="eyebrow">DERNIÈRE MESURE</p>
+          <p class="latest-number" id="latest-weight">— <span>kg</span></p>
+          <p class="muted" id="latest-date">Ajoutez votre première mesure</p>
+        </div>
+        <div class="goal-chip" id="goal-chip">Objectif <strong id="goal-value">— kg</strong></div>
+      </section>
+
+      <section class="card entry-card" aria-labelledby="entry-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">NOUVELLE MESURE</p><h2 id="entry-title">Comment ça va aujourd’hui ?</h2></div>
+          <span class="date-pill" id="entry-date"></span>
+        </div>
+        <form id="weight-form" novalidate>
+          <label class="weight-field"><span class="sr-only">Poids en kilogrammes</span><input id="weight-input" name="weight" type="text" inputmode="decimal" autocomplete="off" placeholder="00,0" maxlength="6" aria-describedby="weight-help" required /><span class="unit">kg</span></label>
+          <button class="primary-button" type="submit"><span id="submit-label">Enregistrer</span><span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="helper" id="weight-help">Tu peux modifier une mesure en la sélectionnant dans l’historique.</p>
+        <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
+      </section>
+
+      <section class="history-section" aria-labelledby="history-title">
+        <div class="section-heading history-heading"><div><p class="eyebrow">DANS LE TEMPS</p><h2 id="history-title">Historique</h2></div><span class="count" id="entry-count">0 mesure</span></div>
+        <div class="card chart-card" id="chart-wrap"><div class="chart-head"><span>Évolution du poids</span><span id="chart-range">—</span></div><div id="chart" class="chart-empty">Les mesures apparaîtront ici.</div></div>
+        <div id="history-list" class="history-list"></div>
+        <p class="empty-note" id="empty-note">Votre historique apparaîtra après la première saisie.</p>
+      </section>
+
+      <footer><span class="privacy-dot"></span>Vos mesures restent sur cet appareil.</footer>
+    </main>
+
+    <dialog id="profile-dialog" class="dialog-card">
+      <form id="profile-form" method="dialog">
+        <div class="dialog-heading"><div><p class="eyebrow">VOTRE ESPACE</p><h2>Profil & objectif</h2></div><button class="icon-button close-button" value="cancel" aria-label="Fermer">×</button></div>
+        <label class="form-label" for="name-input">Votre prénom</label><input id="name-input" class="text-input" maxlength="32" placeholder="Par exemple, Alex" />
+        <label class="form-label" for="goal-input">Objectif de poids <span>(kg)</span></label><input id="goal-input" class="text-input" inputmode="decimal" placeholder="Par exemple, 70" />
+        <button class="primary-button save-profile" value="save">Enregistrer</button>
+        <p class="privacy-note">Ce profil et ces mesures ne sont visibles que dans ce navigateur sur cet appareil.</p>
+      </form>
+    </dialog>
+    <dialog id="confirm-dialog" class="dialog-card confirm-dialog">
+      <form method="dialog"><p class="eyebrow">SUPPRIMER LA MESURE</p><h2>Retirer cette entrée ?</h2><p class="muted">Cette action ne peut pas être annulée.</p><div class="dialog-actions"><button class="secondary-button" value="cancel">Garder</button><button class="danger-button" value="delete">Supprimer</button></div></form>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

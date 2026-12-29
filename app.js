@@ -1,0 +1,90 @@
+const STORAGE_KEY = 'pesee-v1-private-data';
+const $ = (selector) => document.querySelector(selector);
+const today = new Date();
+const localDateKey = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+const parseWeight = (value) => Number(String(value).trim().replace(',', '.'));
+const formatWeight = (value) => Number(value).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const formatDate = (key, options = { weekday: 'long', day: 'numeric', month: 'long' }) => new Intl.DateTimeFormat('fr-FR', options).format(new Date(`${key}T12:00:00`));
+
+function readData() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return { name: typeof raw.name === 'string' ? raw.name : '', goal: validNumber(raw.goal) ? Number(raw.goal) : null, entries: Array.isArray(raw.entries) ? raw.entries.filter((item) => item && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && validNumber(item.weight)).sort((a, b) => a.date.localeCompare(b.date)) : [] };
+  } catch { return { name: '', goal: null, entries: [] }; }
+}
+function validNumber(value) { return Number.isFinite(Number(value)) && Number(value) > 0 && Number(value) < 500; }
+let state = readData();
+let editingDate = null;
+let deletingDate = null;
+let toastTimer;
+
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function render() {
+  const latest = state.entries.at(-1);
+  $('#today-label').textContent = formatDate(localDateKey(), { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#entry-date').textContent = formatDate(localDateKey(), { day: 'numeric', month: 'short' });
+  $('#greeting').textContent = state.name ? `Bonjour ${state.name}.` : 'Votre suivi, à votre rythme.';
+  $('#latest-weight').innerHTML = latest ? `${formatWeight(latest.weight)} <span>kg</span>` : '— <span>kg</span>';
+  $('#latest-date').textContent = latest ? `Mesuré le ${formatDate(latest.date, { day: 'numeric', month: 'long' })}` : 'Ajoutez votre première mesure';
+  $('#goal-value').textContent = state.goal ? `${formatWeight(state.goal)} kg` : 'À définir';
+  $('#goal-chip').classList.toggle('no-goal', !state.goal);
+  $('#entry-count').textContent = `${state.entries.length} ${state.entries.length === 1 ? 'mesure' : 'mesures'}`;
+  renderHistory();
+  renderChart();
+}
+function renderHistory() {
+  const list = $('#history-list');
+  const entries = [...state.entries].reverse();
+  $('#empty-note').hidden = entries.length > 0;
+  list.innerHTML = entries.map((entry) => `<article class="history-row"><div class="history-date">${escapeHtml(capitalize(formatDate(entry.date, { weekday: 'long', day: 'numeric', month: 'long' })))}<small>${entry.date === localDateKey() ? "Aujourd’hui" : formatDate(entry.date, { year: 'numeric' })}</small></div><strong class="history-weight">${formatWeight(entry.weight)} <span>kg</span></strong><div class="row-actions"><button class="row-action edit-entry" type="button" data-date="${entry.date}" aria-label="Modifier la mesure du ${formatDate(entry.date, { day: 'numeric', month: 'long' })}" title="Modifier">✎</button><button class="row-action delete-entry" type="button" data-date="${entry.date}" aria-label="Supprimer la mesure du ${formatDate(entry.date, { day: 'numeric', month: 'long' })}" title="Supprimer">×</button></div></article>`).join('');
+  list.querySelectorAll('.edit-entry').forEach((button) => button.addEventListener('click', () => editEntry(button.dataset.date)));
+  list.querySelectorAll('.delete-entry').forEach((button) => button.addEventListener('click', () => confirmDelete(button.dataset.date)));
+}
+function renderChart() {
+  const entries = state.entries.slice(-14);
+  if (!entries.length) { $('#chart').className = 'chart-empty'; $('#chart').textContent = 'Les mesures apparaîtront ici.'; $('#chart-range').textContent = '—'; return; }
+  $('#chart').className = '';
+  $('#chart-range').textContent = entries.length === 1 ? '1 mesure' : `${entries.length} dernières`;
+  const values = entries.map((entry) => entry.weight);
+  const low = Math.min(...values, state.goal || Infinity);
+  const high = Math.max(...values, state.goal || -Infinity);
+  const spread = Math.max(high - low, 1);
+  const min = low - spread * .16; const max = high + spread * .16;
+  const width = 430; const height = 130; const left = 32; const right = 12; const top = 12; const bottom = 25;
+  const x = (index) => entries.length === 1 ? (left + width - right) / 2 : left + (index / (entries.length - 1)) * (width - left - right);
+  const y = (value) => top + ((max - value) / (max - min)) * (height - top - bottom);
+  const points = entries.map((entry, index) => [x(index), y(entry.weight)]);
+  const path = points.map(([px, py], index) => `${index ? 'L' : 'M'} ${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
+  const areaPath = `${path} L ${points.at(-1)[0].toFixed(1)} ${(height - bottom).toFixed(1)} L ${points[0][0].toFixed(1)} ${(height - bottom).toFixed(1)} Z`;
+  const goalLine = state.goal && state.goal >= min && state.goal <= max ? `<line class="goal-line" x1="${left}" x2="${width - right}" y1="${y(state.goal)}" y2="${y(state.goal)}" />` : '';
+  const label = (entry) => formatDate(entry.date, { day: 'numeric', month: 'short' });
+  $('#chart').innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Courbe du poids sur les ${entries.length} dernières mesures"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#779574" stop-opacity=".2"/><stop offset="100%" stop-color="#779574" stop-opacity="0"/></linearGradient></defs><line class="chart-grid" x1="${left}" x2="${width - right}" y1="${top + 8}" y2="${top + 8}"/><line class="chart-grid" x1="${left}" x2="${width - right}" y1="${height - bottom}" y2="${height - bottom}"/>${goalLine}<path class="chart-area" d="${areaPath}"/><path class="chart-line" d="${path}"/>${points.map(([px, py]) => `<circle class="chart-dot" cx="${px}" cy="${py}" r="3.2"/>`).join('')}<text class="chart-label" x="${left}" y="${height - 5}">${escapeHtml(label(entries[0]))}</text><text class="chart-label" text-anchor="end" x="${width - right}" y="${height - 5}">${escapeHtml(label(entries.at(-1)))}</text><text class="chart-label" text-anchor="end" x="28" y="${top + 12}">${formatWeight(max)}</text></svg>`;
+}
+function escapeHtml(text) { return String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
+function capitalize(text) { return text.charAt(0).toLocaleUpperCase('fr-FR') + text.slice(1); }
+function showToast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('visible'), 2300); }
+function editEntry(date) { const entry = state.entries.find((item) => item.date === date); if (!entry) return; editingDate = date; $('#weight-input').value = formatWeight(entry.weight); $('#submit-label').textContent = 'Modifier'; $('#entry-title').textContent = 'Modifier cette mesure'; $('#weight-input').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function resetForm() { editingDate = null; $('#weight-input').value = ''; $('#submit-label').textContent = 'Enregistrer'; $('#entry-title').textContent = 'Comment ça va aujourd’hui ?'; $('#form-error').textContent = ''; }
+$('#weight-form').addEventListener('submit', (event) => {
+  event.preventDefault(); const weight = parseWeight($('#weight-input').value);
+  if (!validNumber(weight)) { $('#form-error').textContent = 'Entre un poids valide en kg (par exemple 72,4).'; $('#weight-input').focus(); return; }
+  const wasEditing = Boolean(editingDate); const date = editingDate || localDateKey(); const existingIndex = state.entries.findIndex((entry) => entry.date === date);
+  if (existingIndex >= 0) state.entries[existingIndex] = { date, weight }; else state.entries.push({ date, weight });
+  state.entries.sort((a, b) => a.date.localeCompare(b.date)); save(); render(); resetForm(); showToast(wasEditing ? 'Mesure modifiée' : 'Mesure enregistrée');
+});
+$('#settings-button').addEventListener('click', () => { $('#name-input').value = state.name; $('#goal-input').value = state.goal ? String(state.goal).replace('.', ',') : ''; $('#profile-dialog').showModal(); });
+$('#profile-form').addEventListener('submit', (event) => {
+  if (event.submitter?.value !== 'save') return; event.preventDefault();
+  const goalText = $('#goal-input').value.trim(); const goal = goalText ? parseWeight(goalText) : null;
+  if (goalText && !validNumber(goal)) { $('#goal-input').setCustomValidity('Entre un objectif compris entre 0 et 500 kg.'); $('#goal-input').reportValidity(); $('#goal-input').setCustomValidity(''); return; }
+  state.name = $('#name-input').value.trim(); state.goal = goal; save(); render(); $('#profile-dialog').close(); showToast('Profil mis à jour');
+});
+function confirmDelete(date) { deletingDate = date; $('#confirm-dialog').showModal(); }
+$('#confirm-dialog').addEventListener('close', () => { if ($('#confirm-dialog').returnValue === 'delete' && deletingDate) { state.entries = state.entries.filter((entry) => entry.date !== deletingDate); save(); render(); showToast('Mesure supprimée'); } deletingDate = null; });
+render();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
