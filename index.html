@@ -14,7 +14,10 @@
     <main class="shell">
       <header class="topbar">
         <a class="brand" href="#" aria-label="Accueil Pesée"><span class="brand-mark">p</span><span>pesée</span></a>
+        <div class="topbar-actions">
+          <button id="theme-button" class="icon-button" type="button" aria-label="Choisir la couleur du site" title="Couleur du site"><svg class="palette-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.8 2.8 0 0 0 1.8-4.9 1 1 0 0 1 .7-1.7H18a3 3 0 0 0 3-3C21 6.8 17 3 12 3Z"/><circle cx="7.8" cy="10" r="1"/><circle cx="11" cy="7.3" r="1"/><circle cx="15" cy="8.5" r="1"/></svg></button>
         <button id="settings-button" class="icon-button" type="button" aria-label="Modifier le profil et l’objectif" title="Profil et objectif">⚙</button>
+        </div>
       </header>
 
       <section class="intro" aria-labelledby="greeting">
@@ -30,6 +33,18 @@
           <p class="muted" id="latest-date">Ajoutez votre première mesure</p>
         </div>
         <div class="goal-chip" id="goal-chip">Objectif <strong id="goal-value">— kg</strong></div>
+      </section>
+
+      <section class="card bmi-card" aria-label="Indice de masse corporelle">
+        <div class="bmi-summary">
+          <div>
+            <p class="eyebrow">INDICE DE MASSE CORPORELLE</p>
+            <h2 class="bmi-number" id="bmi-value">—</h2>
+          </div>
+          <span class="bmi-category" id="bmi-category">À calculer</span>
+        </div>
+        <p class="bmi-range" id="bmi-range">Renseigne ta taille dans Profil & objectif et ajoute une pesée.</p>
+        <p class="bmi-note">IMC = poids ÷ taille². Repère adulte indicatif, pas un diagnostic.</p>
       </section>
 
       <section class="card entry-card" aria-labelledby="entry-title">
@@ -48,8 +63,9 @@
       <section class="history-section" aria-labelledby="history-title">
         <div class="section-heading history-heading"><div><p class="eyebrow">DANS LE TEMPS</p><h2 id="history-title">Historique</h2></div><span class="count" id="entry-count">0 mesure</span></div>
         <div class="card chart-card" id="chart-wrap">
-          <div class="chart-head"><span>Évolution du poids</span><span id="chart-range">Depuis le début</span></div>
-          <div class="chart-filters" role="group" aria-label="Période du graphique">
+          <div class="chart-head"><span>Évolution du poids</span><button id="chart-filter-toggle" class="filter-toggle" type="button" aria-expanded="false" aria-controls="chart-filters"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14l-5.3 6.1v4.5l-3.4 1.7v-6.2L3 4Z"/></svg><span>Filtrer</span></button></div>
+          <p class="chart-range" id="chart-range">Depuis le début · 0 mesure</p>
+          <div class="chart-filters" id="chart-filters" role="group" aria-label="Période du graphique" hidden>
             <button class="chart-filter" type="button" data-period="week" aria-pressed="false">1 semaine</button>
             <button class="chart-filter" type="button" data-period="month" aria-pressed="false">1 mois</button>
             <button class="chart-filter" type="button" data-period="quarter" aria-pressed="false">3 mois</button>
@@ -69,8 +85,25 @@
         <div class="dialog-heading"><div><p class="eyebrow">VOTRE ESPACE</p><h2>Profil & objectif</h2></div><button class="icon-button close-button" value="cancel" aria-label="Fermer">×</button></div>
         <label class="form-label" for="name-input">Votre prénom</label><input id="name-input" class="text-input" maxlength="32" placeholder="Par exemple, Alex" />
         <label class="form-label" for="goal-input">Objectif de poids <span>(kg)</span></label><input id="goal-input" class="text-input" inputmode="decimal" placeholder="Par exemple, 70" />
+        <label class="form-label" for="height-input">Votre taille <span>(cm)</span></label><input id="height-input" class="text-input" inputmode="decimal" placeholder="Par exemple, 172" />
         <button class="primary-button save-profile" value="save">Enregistrer</button>
         <p class="privacy-note">Ce profil et ces mesures ne sont visibles que dans ce navigateur sur cet appareil.</p>
+      </form>
+    </dialog>
+    <dialog id="theme-dialog" class="dialog-card theme-dialog" aria-labelledby="theme-title">
+      <form method="dialog">
+        <div class="dialog-heading"><div><p class="eyebrow">PERSONNALISATION</p><h2 id="theme-title">Couleur du site</h2></div><button class="icon-button close-button" value="close" aria-label="Fermer">×</button></div>
+        <p class="theme-intro">Choisis une ambiance pastel. Elle sera enregistrée sur ce téléphone.</p>
+        <div class="theme-options" role="group" aria-label="Palettes de couleurs">
+          <button class="theme-option" type="button" data-theme-choice="sauge" aria-pressed="true"><span class="theme-swatches"><i style="--swatch:#F3F5EE"></i><i style="--swatch:#5B755E"></i></span><span class="theme-name">Sauge</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          <button class="theme-option" type="button" data-theme-choice="bleu" aria-pressed="false"><span class="theme-swatches"><i style="--swatch:#F0F4F7"></i><i style="--swatch:#55748B"></i></span><span class="theme-name">Bleu brume</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          <button class="theme-option" type="button" data-theme-choice="lavande" aria-pressed="false"><span class="theme-swatches"><i style="--swatch:#F5F1F7"></i><i style="--swatch:#756283"></i></span><span class="theme-name">Lavande</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          <button class="theme-option" type="button" data-theme-choice="peche" aria-pressed="false"><span class="theme-swatches"><i style="--swatch:#FCF2ED"></i><i style="--swatch:#9A6456"></i></span><span class="theme-name">Pêche rosée</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          <button class="theme-option" type="button" data-theme-choice="miel" aria-pressed="false"><span class="theme-swatches"><i style="--swatch:#FBF6E8"></i><i style="--swatch:#917731"></i></span><span class="theme-name">Miel doux</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          <button class="theme-option" type="button" data-theme-choice="rose" aria-pressed="false"><span class="theme-swatches"><i style="--swatch:#FAEFF3"></i><i style="--swatch:#985C74"></i></span><span class="theme-name">Rose pastel</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          <button class="theme-option" type="button" data-theme-choice="violet" aria-pressed="false"><span class="theme-swatches"><i style="--swatch:#F1EFF8"></i><i style="--swatch:#6B5A91"></i></span><span class="theme-name">Violet pastel</span><span class="theme-check" aria-hidden="true">✓</span></button>
+        </div>
+        <div class="theme-dialog-actions"><button class="secondary-button" value="close">Fermer</button></div>
       </form>
     </dialog>
     <dialog id="install-dialog" class="dialog-card install-dialog" aria-labelledby="install-title">
