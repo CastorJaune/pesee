@@ -47,7 +47,16 @@
 
       <section class="history-section" aria-labelledby="history-title">
         <div class="section-heading history-heading"><div><p class="eyebrow">DANS LE TEMPS</p><h2 id="history-title">Historique</h2></div><span class="count" id="entry-count">0 mesure</span></div>
-        <div class="card chart-card" id="chart-wrap"><div class="chart-head"><span>Évolution du poids</span><span id="chart-range">—</span></div><div id="chart" class="chart-empty">Les mesures apparaîtront ici.</div></div>
+        <div class="card chart-card" id="chart-wrap">
+          <div class="chart-head"><span>Évolution du poids</span><span id="chart-range">Depuis le début</span></div>
+          <div class="chart-filters" role="group" aria-label="Période du graphique">
+            <button class="chart-filter" type="button" data-period="week" aria-pressed="false">1 semaine</button>
+            <button class="chart-filter" type="button" data-period="month" aria-pressed="false">1 mois</button>
+            <button class="chart-filter" type="button" data-period="quarter" aria-pressed="false">3 mois</button>
+            <button class="chart-filter" type="button" data-period="all" aria-pressed="true">Depuis le début</button>
+          </div>
+          <div id="chart" class="chart-empty">Les mesures apparaîtront ici.</div>
+        </div>
         <div id="history-list" class="history-list"></div>
         <p class="empty-note" id="empty-note">Votre historique apparaîtra après la première saisie.</p>
       </section>
@@ -62,6 +71,14 @@
         <label class="form-label" for="goal-input">Objectif de poids <span>(kg)</span></label><input id="goal-input" class="text-input" inputmode="decimal" placeholder="Par exemple, 70" />
         <button class="primary-button save-profile" value="save">Enregistrer</button>
         <p class="privacy-note">Ce profil et ces mesures ne sont visibles que dans ce navigateur sur cet appareil.</p>
+      </form>
+    </dialog>
+    <dialog id="install-dialog" class="dialog-card install-dialog" aria-labelledby="install-title">
+      <form method="dialog">
+        <p class="eyebrow">INSTALLATION IPHONE</p>
+        <h2 id="install-title">Ajoutez Pesée à votre écran d’accueil</h2>
+        <p class="install-copy">Sur votre iPhone, ouvrez ce site dans <strong>Safari</strong>, puis touchez <strong>Partager → Sur l’écran d’accueil → Ajouter</strong>.</p>
+        <div class="install-actions"><label class="install-never-label"><input id="install-never" type="checkbox" /><span>Ne plus afficher</span></label><button class="primary-button" type="submit" value="understood">Compris</button></div>
       </form>
     </dialog>
     <dialog id="confirm-dialog" class="dialog-card confirm-dialog">

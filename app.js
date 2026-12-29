@@ -22,6 +22,7 @@ let state = readData();
 let editingDate = null;
 let deletingDate = null;
 let toastTimer;
+let chartPeriod = 'all';
 
 function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function render() {
@@ -46,10 +47,19 @@ function renderHistory() {
   list.querySelectorAll('.delete-entry').forEach((button) => button.addEventListener('click', () => confirmDelete(button.dataset.date)));
 }
 function renderChart() {
-  const entries = state.entries.slice(-14);
-  if (!entries.length) { $('#chart').className = 'chart-empty'; $('#chart').textContent = 'Les mesures apparaîtront ici.'; $('#chart-range').textContent = '—'; return; }
+  document.querySelectorAll('.chart-filter').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === chartPeriod)));
+  let cutoffKey = null;
+  if (chartPeriod === 'week') {
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 6); cutoffKey = localDateKey(cutoff);
+  } else if (chartPeriod === 'month' || chartPeriod === 'quarter') {
+    const monthsBack = chartPeriod === 'month' ? 1 : 3;
+    const cutoff = new Date(); const day = cutoff.getDate(); cutoff.setDate(1); cutoff.setMonth(cutoff.getMonth() - monthsBack);
+    cutoff.setDate(Math.min(day, new Date(cutoff.getFullYear(), cutoff.getMonth() + 1, 0).getDate())); cutoffKey = localDateKey(cutoff);
+  }
+  const entries = cutoffKey ? state.entries.filter((entry) => entry.date >= cutoffKey) : state.entries;
+  $('#chart-range').textContent = `${entries.length} ${entries.length === 1 ? 'mesure' : 'mesures'}`;
+  if (!entries.length) { $('#chart').className = 'chart-empty'; $('#chart').textContent = state.entries.length ? 'Aucune mesure sur cette période.' : 'Les mesures apparaîtront ici.'; return; }
   $('#chart').className = '';
-  $('#chart-range').textContent = entries.length === 1 ? '1 mesure' : `${entries.length} dernières`;
   const values = entries.map((entry) => entry.weight);
   const low = Math.min(...values, state.goal || Infinity);
   const high = Math.max(...values, state.goal || -Infinity);
@@ -86,5 +96,18 @@ $('#profile-form').addEventListener('submit', (event) => {
 });
 function confirmDelete(date) { deletingDate = date; $('#confirm-dialog').showModal(); }
 $('#confirm-dialog').addEventListener('close', () => { if ($('#confirm-dialog').returnValue === 'delete' && deletingDate) { state.entries = state.entries.filter((entry) => entry.date !== deletingDate); save(); render(); showToast('Mesure supprimée'); } deletingDate = null; });
+document.querySelectorAll('.chart-filter').forEach((button) => button.addEventListener('click', () => { chartPeriod = button.dataset.period; renderChart(); }));
 render();
+const installDialog = $('#install-dialog');
+const installNoticeKey = 'pesee-install-instructions-never';
+let installNoticeHidden = false;
+try { installNoticeHidden = localStorage.getItem(installNoticeKey) === 'yes'; } catch {}
+if (installDialog && !installNoticeHidden) {
+  installDialog.addEventListener('close', () => {
+    if (installDialog.returnValue === 'understood' && $('#install-never').checked) {
+      try { localStorage.setItem(installNoticeKey, 'yes'); } catch {}
+    }
+  });
+  installDialog.showModal();
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
